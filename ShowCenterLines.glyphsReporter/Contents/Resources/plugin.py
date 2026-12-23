@@ -17,7 +17,7 @@ from Cocoa import NSMidX, NSMidY, NSMakePoint, NSPoint, NSColor, NSBezierPath
 from GlyphsApp import Glyphs
 from GlyphsApp.plugins import ReporterPlugin
 if Glyphs.versionNumber >= 3:
-	from GlyphsApp import GSGuide, GSHandle
+	from GlyphsApp import GSGuide, GSHandle, GSNode, GSAnchor, GSComponent
 else:
 	from GlyphsApp import GSGuideLine as GSGuide
 
@@ -50,19 +50,32 @@ class ShowCenterLines(ReporterPlugin):
 		return NSPoint(x, thisPoint.y)
 
 	@objc.python_method
+	def boundsOfSelectionWithHandles(self, selection):
+		"""
+		Bounds of nodes, anchors, components and handles (extra nodes) in the selection,
+		as (minX, minY, maxX, maxY). Needed because layer.selectionBounds is unusable
+		as soon as a GSHandle is selected.
+		"""
+		points = []
+		for item in selection:
+			if isinstance(item, (GSHandle, GSNode, GSAnchor)):
+				points.append(item.position)
+			elif isinstance(item, GSComponent):
+				bounds = item.bounds
+				points.append(bounds.origin)
+				points.append(NSMakePoint(bounds.origin.x + bounds.size.width, bounds.origin.y + bounds.size.height))
+		xValues = [point.x for point in points]
+		yValues = [point.y for point in points]
+		return min(xValues), min(yValues), max(xValues), max(yValues)
+
+	@objc.python_method
 	def middleOfLayerSelection(self, layer):
-		bounds = layer.selectionBounds
 		if Glyphs.versionNumber >= 3:
 			selection = tuple(layer.selection)
-			handlePositions = [item.position for item in selection if isinstance(item, GSHandle)]
-			if handlePositions:
-				xValues = [position.x for position in handlePositions]
-				yValues = [position.y for position in handlePositions]
-				# include the bounds of other selected objects, e.g. nodes:
-				if len(selection) > len(handlePositions) and not isinf(bounds.origin.x):
-					xValues += [bounds.origin.x, bounds.origin.x + bounds.size.width]
-					yValues += [bounds.origin.y, bounds.origin.y + bounds.size.height]
-				return NSMakePoint((min(xValues) + max(xValues)) * 0.5, (min(yValues) + max(yValues)) * 0.5)
+			if any(isinstance(item, GSHandle) for item in selection):
+				minX, minY, maxX, maxY = self.boundsOfSelectionWithHandles(selection)
+				return NSMakePoint((minX + maxX) * 0.5, (minY + maxY) * 0.5)
+		bounds = layer.selectionBounds
 		x = NSMidX(bounds)
 		y = NSMidY(bounds)
 		return NSMakePoint(x, y)

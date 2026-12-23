@@ -13,9 +13,9 @@
 	<key>CFBundleName</key>
 	<string>ShowCenterLines</string>
 	<key>CFBundleShortVersionString</key>
-	<string>2.0.9</string>
+	<string>2.0.10</string>
 	<key>CFBundleVersion</key>
-	<string>16</string>
+	<string>17</string>
 	<key>UpdateFeedURL</key>
 	<string>https://raw.githubusercontent.com/mekkablue/ShowCenterLines/master/ShowCenterLines.glyphsReporter/Contents/Info.plist</string>
 	<key>productPageURL</key>
