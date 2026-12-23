@@ -17,7 +17,7 @@ from Cocoa import NSMidX, NSMidY, NSMakePoint, NSPoint, NSColor, NSBezierPath
 from GlyphsApp import Glyphs
 from GlyphsApp.plugins import ReporterPlugin
 if Glyphs.versionNumber >= 3:
-	from GlyphsApp import GSGuide
+	from GlyphsApp import GSGuide, GSHandle
 else:
 	from GlyphsApp import GSGuideLine as GSGuide
 
@@ -52,6 +52,17 @@ class ShowCenterLines(ReporterPlugin):
 	@objc.python_method
 	def middleOfLayerSelection(self, layer):
 		bounds = layer.selectionBounds
+		if Glyphs.versionNumber >= 3:
+			selection = tuple(layer.selection)
+			handlePositions = [item.position for item in selection if isinstance(item, GSHandle)]
+			if handlePositions:
+				xValues = [position.x for position in handlePositions]
+				yValues = [position.y for position in handlePositions]
+				# include the bounds of other selected objects, e.g. nodes:
+				if len(selection) > len(handlePositions) and not isinf(bounds.origin.x):
+					xValues += [bounds.origin.x, bounds.origin.x + bounds.size.width]
+					yValues += [bounds.origin.y, bounds.origin.y + bounds.size.height]
+				return NSMakePoint((min(xValues) + max(xValues)) * 0.5, (min(yValues) + max(yValues)) * 0.5)
 		x = NSMidX(bounds)
 		y = NSMidY(bounds)
 		return NSMakePoint(x, y)
